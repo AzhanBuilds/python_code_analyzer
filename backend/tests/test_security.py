@@ -183,3 +183,110 @@ def test_production_security_validation():
                 with pytest.raises(ValueError, match="Production Security Error"):
                     Config.validate_production_security()
 
+
+def test_neon_database_url_ssl_parsing():
+    """Verify Neon-style DATABASE_URL with sslmode=require strips libpq params and enforces TLS verification."""
+    import ssl
+    from backend.config import Config
+    neon_url = "postgresql://neondb_owner:p%40ss%23word@ep-demo-123.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    with patch.dict(os.environ, {"DATABASE_URL": neon_url}, clear=False):
+        uri, engine_opts = Config._parse_db_config()
+        assert uri.startswith("postgresql+pg8000://")
+        assert "sslmode=" not in uri
+        assert "channel_binding=" not in uri
+        assert engine_opts.get("pool_pre_ping") is True
+        assert engine_opts.get("pool_recycle") == 300
+        ssl_ctx = engine_opts.get("connect_args", {}).get("ssl_context")
+        assert ssl_ctx is not None
+        assert ssl_ctx.verify_mode == ssl.CERT_REQUIRED
+        assert ssl_ctx.check_hostname is True
+
+
+def test_production_missing_origin_and_referer_blocked_even_with_xhr_header():
+    """In production, missing both Origin and Referer is blocked (X-Requested-With alone is not trusted)."""
+    class ProdTestConfig(TestingConfig):
+        TESTING = False
+        DEBUG = False
+        SECRET_KEY = "a-very-strong-production-secret-key-for-testing"
+        CORS_ORIGINS = ["https://analyzer.netlify.app"]
+
+    with patch.dict(os.environ, {"FLASK_ENV": "production"}, clear=False):
+        app = create_app(ProdTestConfig)
+        with app.app_context():
+            db.create_all()
+            with app.test_client() as prod_client:
+                # Missing Origin and Referer -> 403
+                res_blocked = prod_client.post("/api/auth/logout")
+                assert res_blocked.status_code == 403
+
+                # X-Requested-With alone without Origin or Referer -> still 403
+                res_xhr_only = prod_client.post(
+                    "/api/auth/logout",
+                    headers={"X-Requested-With": "XMLHttpRequest"},
+                )
+                assert res_xhr_only.status_code == 403
+
+                # Sec-Fetch-Site: cross-site with untrusted Origin -> 403
+                res_cross = prod_client.post(
+                    "/api/auth/logout",
+                    headers={"Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example.com"},
+                )
+                assert res_cross.status_code == 403
+
+                # Valid trusted Origin -> 200
+                res_allowed = prod_client.post(
+                    "/api/auth/logout",
+                    headers={"Origin": "https://analyzer.netlify.app"},
+                )
+                assert res_allowed.status_code == 200
+            db.session.remove()
+            db.drop_all()
+
+
+def test_proxy_fix_ignores_spoofed_client_ip_and_cookie_omits_domain():
+    """Verify ProxyFix trusts only 1 proxy hop and session cookie does not set incompatible Domain."""
+    from backend.services.rate_limiter import auth_rate_limiter
+    auth_rate_limiter.reset()
+
+    app = create_app(TestingConfig)
+    with app.app_context():
+        db.create_all()
+        with app.test_client() as c:
+            # Exhaust login rate limit (10 hits) from real client IP 203.0.113.5,
+            # while rotating a spoofed leftmost X-Forwarded-For IP on every request.
+            for i in range(10):
+                c.post(
+                    "/api/auth/login",
+                    json={"email": "x@example.com", "password": "wrong"},
+                    environ_base={"REMOTE_ADDR": "10.0.0.1"},
+                    headers={"X-Forwarded-For": f"198.51.100.{i + 1}, 203.0.113.5"},
+                )
+
+            # 11th request with a different spoofed leftmost IP must STILL be rate-limited
+            # because ProxyFix (x_for=1) attributes the request to 203.0.113.5.
+            blocked_res = c.post(
+                "/api/auth/login",
+                json={"email": "x@example.com", "password": "wrong"},
+                environ_base={"REMOTE_ADDR": "10.0.0.1"},
+                headers={"X-Forwarded-For": "198.51.100.250, 203.0.113.5"},
+            )
+            assert blocked_res.status_code == 429
+
+            res = c.post(
+                "/api/auth/register",
+                json={
+                    "email": "cookietest@example.com",
+                    "display_name": "Cookie Test",
+                    "password": "StrongPassword123!",
+                },
+            )
+            assert res.status_code == 201
+            set_cookie = res.headers.get("Set-Cookie", "")
+            assert "HttpOnly" in set_cookie
+            assert "Domain=" not in set_cookie
+        auth_rate_limiter.reset()
+        db.session.remove()
+        db.drop_all()
+
+
+

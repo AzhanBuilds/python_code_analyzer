@@ -233,9 +233,11 @@ def get_current_user():
 
 
 def _get_client_ip() -> str:
-    forwarded_for = request.headers.get("X-Forwarded-For", "")
-    if forwarded_for:
-        return forwarded_for.split(",")[0].strip()
+    """
+    Return the verified client IP address.
+    Relies on Werkzeug ProxyFix (configured conservatively via TRUSTED_PROXY_COUNT)
+    rather than trusting raw client-supplied X-Forwarded-For headers.
+    """
     return request.remote_addr or "unknown"
 
 

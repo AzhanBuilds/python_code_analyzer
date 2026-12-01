@@ -28,7 +28,20 @@ class Config:
     FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
     MAX_SOURCE_LENGTH = int(os.getenv("MAX_SOURCE_LENGTH", 100_000))  # 100k chars max
 
-    # Password reset & SMTP email configuration (configured via environment variables)
+    # Password reset & email delivery configuration (configured via environment variables)
+    # EMAIL_PROVIDER: 'smtp' (local dev default), 'brevo' (HTTPS API for Render Free), or 'auto'
+    EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "smtp").strip().lower()
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "").strip()
+    BREVO_SENDER_EMAIL = os.getenv(
+        "BREVO_SENDER_EMAIL",
+        os.getenv("SMTP_FROM_EMAIL", os.getenv("MAIL_FROM", "")),
+    ).strip()
+    BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "Python Code Analyzer").strip()
+    BREVO_API_URL = os.getenv("BREVO_API_URL", "https://api.brevo.com/v3/smtp/email").strip()
+
+    # Conservative reverse-proxy hop count for Werkzeug ProxyFix (Render = 1)
+    TRUSTED_PROXY_COUNT = max(0, int(os.getenv("TRUSTED_PROXY_COUNT", 1)))
+
     PASSWORD_RESET_TOKEN_EXPIRY_MINUTES = int(os.getenv("PASSWORD_RESET_TOKEN_EXPIRY_MINUTES", 15))
     PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS = int(os.getenv("PASSWORD_RESET_RATE_LIMIT_MAX_REQUESTS", 5))
     PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("PASSWORD_RESET_RATE_LIMIT_WINDOW_SECONDS", 900))
@@ -58,9 +71,17 @@ class Config:
     PG_DB = os.getenv("POSTGRES_DB", "python_code_analyzer_db")
 
     @staticmethod
-    def _format_db_url():
-        from urllib.parse import quote_plus, unquote
+    def _parse_db_config():
+        """
+        Build SQLAlchemy database URI and engine options for pg8000.
+        Strips libpq-only query parameters (e.g. sslmode, channel_binding from Neon URLs)
+        and translates them into pg8000-compatible ssl_context connect_args.
+        """
+        import ssl
+        from urllib.parse import quote_plus, unquote, urlparse, parse_qs, urlencode, urlunparse
+
         raw_url = os.getenv("DATABASE_URL")
+        use_ssl = os.getenv("DB_SSL_MODE", "").lower() in ("require", "verify-ca", "verify-full", "true", "1")
 
         if raw_url:
             # Handle special characters like '@' in database password
@@ -77,20 +98,43 @@ class Config:
 
             # Standardize on pure-Python pg8000 driver for full Windows Smart App Control compatibility
             if formatted.startswith("postgresql://"):
-                return formatted.replace("postgresql://", "postgresql+pg8000://", 1)
+                formatted = formatted.replace("postgresql://", "postgresql+pg8000://", 1)
             elif formatted.startswith("postgres://"):
-                return formatted.replace("postgres://", "postgresql+pg8000://", 1)
-            return formatted
+                formatted = formatted.replace("postgres://", "postgresql+pg8000://", 1)
 
-        user = quote_plus(os.getenv("POSTGRES_USER", "postgres"))
-        pwd = quote_plus(os.getenv("POSTGRES_PASSWORD", "postgres"))
-        host = os.getenv("POSTGRES_HOST", "localhost")
-        port = os.getenv("POSTGRES_PORT", "5432")
-        dbname = os.getenv("POSTGRES_DB", "python_code_analyzer_db")
+            parsed = urlparse(formatted)
+            query_params = parse_qs(parsed.query, keep_blank_values=True)
 
-        return f"postgresql+pg8000://{user}:{pwd}@{host}:{port}/{dbname}"
+            sslmode_vals = [v.lower() for v in query_params.pop("sslmode", [])]
+            query_params.pop("channel_binding", None)
 
-    SQLALCHEMY_DATABASE_URI = _format_db_url()
+            if any(mode in ("require", "verify-ca", "verify-full", "prefer") for mode in sslmode_vals):
+                use_ssl = True
+
+            clean_query = urlencode(query_params, doseq=True)
+            db_uri = urlunparse(parsed._replace(query=clean_query))
+        else:
+            user = quote_plus(os.getenv("POSTGRES_USER", "postgres"))
+            pwd = quote_plus(os.getenv("POSTGRES_PASSWORD", "postgres"))
+            host = os.getenv("POSTGRES_HOST", "localhost")
+            port = os.getenv("POSTGRES_PORT", "5432")
+            dbname = os.getenv("POSTGRES_DB", "python_code_analyzer_db")
+            db_uri = f"postgresql+pg8000://{user}:{pwd}@{host}:{port}/{dbname}"
+
+        engine_options = {}
+        if db_uri.startswith("postgresql"):
+            engine_options = {
+                "pool_pre_ping": True,
+                "pool_recycle": 300,
+            }
+            if use_ssl:
+                engine_options["connect_args"] = {
+                    "ssl_context": ssl.create_default_context()
+                }
+
+        return db_uri, engine_options
+
+    SQLALCHEMY_DATABASE_URI, SQLALCHEMY_ENGINE_OPTIONS = _parse_db_config()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Session cookie security settings
@@ -158,6 +202,7 @@ class TestingConfig(Config):
     """Configuration for automated test execution."""
     TESTING = True
     SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
+    SQLALCHEMY_ENGINE_OPTIONS = {}
     SECRET_KEY = "test-secret-key"
     SESSION_COOKIE_SECURE = False
     WTF_CSRF_ENABLED = False

@@ -296,3 +296,91 @@ def test_forgot_password_handles_smtp_dispatch_error_gracefully(client, register
     assert "If an account with that email exists" in data["message"]
 
 
+def test_brevo_email_delivery_success(app, caplog):
+    """Brevo HTTPS provider sends transactional email with approved sender and never logs secrets."""
+    import json
+    import logging
+    from backend.services.email_service import send_password_reset_email
+
+    app.config["TESTING"] = False
+    app.config["EMAIL_PROVIDER"] = "brevo"
+    app.config["BREVO_API_KEY"] = "xkeysib-super-secret-test-key-12345"
+    app.config["BREVO_SENDER_EMAIL"] = "noreply@example.com"
+    app.config["BREVO_SENDER_NAME"] = "Python Code Analyzer"
+
+    captured_requests = []
+
+    class FakeResponse:
+        status = 201
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(req, timeout=10, context=None):
+        captured_requests.append((req, timeout, context))
+        return FakeResponse()
+
+    reset_link = "https://analyzer.netlify.app/reset-password?token=secret-reset-token-999"
+    with caplog.at_level(logging.INFO):
+        with patch("backend.services.email_service.urllib.request.urlopen", side_effect=fake_urlopen):
+            sent = send_password_reset_email(
+                recipient_email="user@example.com",
+                reset_link=reset_link,
+                display_name="Test User",
+            )
+
+    assert sent is True
+    assert len(captured_requests) == 1
+    req, timeout, context = captured_requests[0]
+    assert req.full_url == "https://api.brevo.com/v3/smtp/email"
+    assert req.get_header("Api-key") == "xkeysib-super-secret-test-key-12345"
+    assert timeout == 10
+    assert context is not None
+
+    body = json.loads(req.data.decode("utf-8"))
+    assert body["sender"]["email"] == "noreply@example.com"
+    assert body["to"][0]["email"] == "user@example.com"
+    assert reset_link in body["htmlContent"]
+    assert reset_link in body["textContent"]
+    assert "#059669" in body["htmlContent"]
+
+    # Ensure API key and reset token are never logged
+    assert "xkeysib-super-secret-test-key-12345" not in caplog.text
+    assert "secret-reset-token-999" not in caplog.text
+
+
+def test_brevo_email_delivery_failures_and_timeouts(app, caplog):
+    """Brevo HTTP errors, URLErrors, and timeouts return False cleanly without leaking API keys."""
+    import io
+    import logging
+    import urllib.error
+    from backend.services.email_service import send_password_reset_email
+
+    app.config["TESTING"] = False
+    app.config["EMAIL_PROVIDER"] = "brevo"
+    app.config["BREVO_API_KEY"] = "xkeysib-super-secret-test-key-12345"
+    app.config["BREVO_SENDER_EMAIL"] = "noreply@example.com"
+
+    with caplog.at_level(logging.WARNING):
+        http_err = urllib.error.HTTPError(
+            url="https://api.brevo.com/v3/smtp/email",
+            code=401,
+            msg="Unauthorized",
+            hdrs=None,
+            fp=io.BytesIO(b'{"message":"Invalid api-key"}'),
+        )
+        with patch("backend.services.email_service.urllib.request.urlopen", side_effect=http_err):
+            assert send_password_reset_email("user@example.com", "https://app.example.com/reset?token=abc") is False
+
+        with patch("backend.services.email_service.urllib.request.urlopen", side_effect=TimeoutError("timed out")):
+            assert send_password_reset_email("user@example.com", "https://app.example.com/reset?token=abc") is False
+
+        with patch("backend.services.email_service.urllib.request.urlopen", side_effect=urllib.error.URLError("DNS error")):
+            assert send_password_reset_email("user@example.com", "https://app.example.com/reset?token=abc") is False
+
+    assert "xkeysib-super-secret-test-key-12345" not in caplog.text
+    assert "token=abc" not in caplog.text
+
+
+

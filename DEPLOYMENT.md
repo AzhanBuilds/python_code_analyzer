@@ -210,3 +210,59 @@ python wsgi.py
 - [ ] **Analysis History:** Save analysis, verify it appears in History and Dashboard KPI widgets, and verify deletion.
 - [ ] **Theme Persistence:** Toggle between Graphite Mist + Teal light theme and dark theme; verify theme persists across reload.
 - [ ] **Password Reset:** Submit forgot password request; verify receipt of email (if SMTP enabled) and single-use token redemption.
+
+---
+
+## 7. Cloud Deployment Walkthrough (Netlify + Render + Neon)
+
+If deploying to **Netlify (Frontend) + Render (Backend) + Neon (PostgreSQL)**:
+
+### 7.1 Neon PostgreSQL Setup
+1. Create a free Neon project and database (PostgreSQL 16).
+2. Copy the connection string (`postgresql://<user>:<password>@<ep-host>.neon.tech/<dbname>?sslmode=require`).
+3. `backend/config.py` automatically converts `postgresql://` to `postgresql+pg8000://`, strips `sslmode` / `channel_binding` query parameters, and configures `ssl_context` + `pool_pre_ping=True` for Neon auto-suspend compatibility.
+4. **Local Database Preservation:** Never copy local development user rows into production.
+
+### 7.2 Render Free Backend Web Service Setup
+- **Root Directory:** `.` (repository root)
+- **Runtime:** Python 3 (set `PYTHON_VERSION=3.12.8` in Render Environment Variables)
+- **Build Command:** `pip install -r backend/requirements.txt`
+- **Start Command (1 worker, 2 threads for process-local rate limiting):**
+  ```bash
+  gunicorn --bind 0.0.0.0:$PORT wsgi:app --workers 1 --threads 2 --timeout 120 --access-logfile - --error-logfile -
+  ```
+  > **Scaling Note:** Because `auth_rate_limiter` and `password_reset_rate_limiter` use process-local in-memory storage, keep `--workers 1`. Configure shared rate-limit storage (e.g., Redis) before adding multiple Gunicorn workers or replicas.
+- **Health Check Path:** `/api/health`
+- **Email Delivery on Render Free:** Render Free blocks outbound SMTP ports (25, 465, 587). Set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, and `BREVO_SENDER_EMAIL` to send password-reset emails over HTTPS (port 443).
+- **Reverse Proxy Trust:** `TRUSTED_PROXY_COUNT=1` (default) trusts only Render's edge proxy hop and prevents client-supplied `X-Forwarded-For` spoofing.
+
+### 7.3 Running Neon Migrations Safely (No Render Free Shell)
+Render Free does not include interactive Shell access or one-off jobs. Run production migrations explicitly from a controlled local or CI environment targeting **only** Neon (never overwriting your local `backend/.env` database):
+```powershell
+# PowerShell (temporary session env vars only — preserves local backend/.env)
+$env:FLASK_APP = "wsgi.py"
+$env:FLASK_ENV = "production"
+$env:SECRET_KEY = "<your-production-secret-key>"
+$env:DATABASE_URL = "postgresql://<neon-user>:<neon-password>@<ep-host>.neon.tech/<dbname>?sslmode=require"
+
+# Verify target database before migrating, then upgrade
+python -m flask db current
+python -m flask db upgrade
+```
+
+### 7.4 Netlify Free Frontend Setup & Same-Origin API Proxy
+- **Base directory:** `frontend`
+- **Build command:** `npm ci && npm run build`
+- **Publish directory:** `frontend/dist`
+- **Same-Origin API Proxy (`frontend/public/_redirects`):**
+  Place the API proxy rule **above** the React Router fallback once your Render URL is live:
+  ```text
+  /api/*  https://<YOUR-RENDER-SERVICE>.onrender.com/api/:splat  200
+  /*      /index.html                                           200
+  ```
+  - Set `VITE_API_BASE_URL=/api` on Netlify (no `/api/api` duplication).
+  - Set `SESSION_COOKIE_SAMESITE=Lax`, `SESSION_COOKIE_SECURE=true`, and leave `SESSION_COOKIE_DOMAIN` unset on Render.
+  - Set `CORS_ORIGINS=https://<YOUR-NETLIFY-SITE>.netlify.app` and `FRONTEND_URL=https://<YOUR-NETLIFY-SITE>.netlify.app` on Render.
+- **Alternative (Direct Split-Origin without Proxy):**
+  - Set `VITE_API_BASE_URL=https://<YOUR-RENDER-SERVICE>.onrender.com` on Netlify.
+  - Set `SESSION_COOKIE_SAMESITE=None`, `SESSION_COOKIE_SECURE=true`, and `CORS_ORIGINS=https://<YOUR-NETLIFY-SITE>.netlify.app` on Render.

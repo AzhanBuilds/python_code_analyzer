@@ -9,6 +9,7 @@ if PROJECT_ROOT not in sys.path:
 
 from flask import Flask, jsonify
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 if __package__ is None or __package__ == "":
     from backend.config import Config
@@ -37,6 +38,12 @@ def create_app(config_class=Config):
     """Application factory for Python Code Analyzer Flask service."""
     app = Flask(__name__)
     app.config.from_object(config_class)
+
+    # Trust reverse-proxy headers conservatively (default 1 hop for Render/Nginx/Caddy).
+    # Never trust arbitrary client-supplied forwarded headers beyond TRUSTED_PROXY_COUNT.
+    proxy_hops = int(app.config.get("TRUSTED_PROXY_COUNT", 1))
+    if proxy_hops > 0:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_hops, x_proto=proxy_hops, x_host=proxy_hops)
 
     # Initialize Database and Migrations
     db.init_app(app)
@@ -69,6 +76,14 @@ def create_app(config_class=Config):
                 or os.getenv("PRODUCTION", "").lower() in ("true", "1", "yes")
             )
 
+            if is_prod and request.headers.get("Sec-Fetch-Site") == "cross-site":
+                origin_clean = (origin or "").rstrip("/")
+                if origin_clean not in allowed_clean:
+                    return jsonify({
+                        "status": "error",
+                        "error": "Cross-site request blocked by security policy."
+                    }), 403
+
             if origin:
                 if origin == "null":
                     return jsonify({
@@ -98,6 +113,13 @@ def create_app(config_class=Config):
                                 "status": "error",
                                 "error": "Cross-origin request blocked by security policy."
                             }), 403
+                elif is_prod and not app.config.get("TESTING", False):
+                    # In production, reject state-changing requests missing both Origin and Referer.
+                    # Never treat X-Requested-With alone as proof of authorization.
+                    return jsonify({
+                        "status": "error",
+                        "error": "Cross-origin request blocked: missing Origin/Referer headers."
+                    }), 403
 
     @app.after_request
     def set_security_headers(response):
