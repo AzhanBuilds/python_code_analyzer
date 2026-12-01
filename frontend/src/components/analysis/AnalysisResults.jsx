@@ -7,6 +7,7 @@ import TodoFixmePanel from './TodoFixmePanel';
 import LoadingState from '../common/LoadingState';
 import ErrorState from '../common/ErrorState';
 import EmptyState from '../common/EmptyState';
+import { usePreferences } from '../../context/PreferencesContext';
 import {
   Activity,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   XCircle,
   HelpCircle,
   Clock,
+  AlertCircle,
 } from 'lucide-react';
 
 export const AnalysisResults = ({
@@ -23,7 +25,13 @@ export const AnalysisResults = ({
   onRetry,
   onNavigate,
   onAnalyze,
+  isStale = false,
+  isCodeEmpty = false,
 }) => {
+  const { analysis: analysisPrefs } = usePreferences();
+  const showSuggestions = analysisPrefs?.showCodeQualitySuggestions !== false;
+  const showWarningDetails = analysisPrefs?.showWarningDetails !== false;
+  const displayComplexityMetrics = analysisPrefs?.displayComplexityMetrics !== false;
   // Determine output state banner
   const getStatusBadge = () => {
     switch (status) {
@@ -34,17 +42,29 @@ export const AnalysisResults = ({
           color: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
         };
       case 'success':
-        return {
-          icon: CheckCircle2,
-          text: 'Analysis completed',
-          color: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
-        };
+        return isStale
+          ? {
+              icon: AlertCircle,
+              text: 'Results Outdated',
+              color: 'text-amber-400 border-amber-500/40 bg-amber-500/10',
+            }
+          : {
+              icon: CheckCircle2,
+              text: 'Analysis completed',
+              color: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
+            };
       case 'syntax_error':
-        return {
-          icon: AlertTriangle,
-          text: 'Syntax error detected',
-          color: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
-        };
+        return isStale
+          ? {
+              icon: AlertCircle,
+              text: 'Results Outdated',
+              color: 'text-amber-400 border-amber-500/40 bg-amber-500/10',
+            }
+          : {
+              icon: AlertTriangle,
+              text: 'Syntax error detected',
+              color: 'text-rose-400 border-rose-500/30 bg-rose-500/10',
+            };
       case 'error':
         return {
           icon: XCircle,
@@ -65,9 +85,9 @@ export const AnalysisResults = ({
   const StatusIcon = statusBadge.icon;
 
   return (
-    <div className="flex flex-col h-full bg-dark-900 border border-dark-700/80 rounded-xl overflow-hidden shadow-xl">
+    <div className="flex flex-col h-full bg-dark-900 border border-dark-700/80 rounded-xl overflow-hidden shadow-xl min-h-[460px] lg:min-h-[560px]">
       {/* 1. Header: ANALYSIS OUTPUT */}
-      <div className="flex items-center justify-between px-4 py-3 bg-dark-850/90 border-b border-dark-700/70">
+      <div className="shrink-0 flex items-center justify-between px-4 py-3 bg-dark-850/90 border-b border-dark-700/70">
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-emerald-400" />
           <h2 className="text-xs font-bold tracking-wider uppercase text-white">
@@ -83,17 +103,33 @@ export const AnalysisResults = ({
       </div>
 
       {/* Main Results Body */}
-      <div className="flex-1 p-4 lg:p-5 overflow-y-auto space-y-6">
+      <div className="flex-1 p-4 lg:p-5 overflow-y-auto space-y-6 min-h-0">
         {status === 'loading' && <LoadingState />}
 
         {status === 'error' && (
           <ErrorState message={errorMessage} onRetry={onRetry} />
         )}
 
-        {status === 'idle' && <EmptyState onAnalyze={onAnalyze} />}
+        {status === 'idle' && (
+          <EmptyState
+            onAnalyze={onAnalyze}
+            loading={status === 'loading'}
+            isCodeEmpty={isCodeEmpty}
+          />
+        )}
 
         {(status === 'success' || status === 'syntax_error') && result && (
           <>
+            {/* Outdated results notice when editor code changes */}
+            {isStale && (
+              <div className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs animate-in fade-in duration-200">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                <span>
+                  Code has changed since the last analysis. Click{' '}
+                  <strong className="text-amber-300 font-semibold">Analyze Code</strong> to update the results.
+                </span>
+              </div>
+            )}
             {/* Syntax Error Diagnostic Banner if present */}
             {status === 'syntax_error' && result.syntax_error && (
               <div
@@ -130,16 +166,25 @@ export const AnalysisResults = ({
             )}
 
             {/* 2. QUALITY SCORE */}
-            <QualityScore score={result.quality_score} status={status} />
+            <QualityScore score={result.quality_score} status={status} warnings={result.warnings} />
 
             {/* 3. CODE METRICS */}
-            <MetricsGrid metrics={result.metrics} />
+            <MetricsGrid
+              metrics={result.metrics}
+              displayComplexityMetrics={displayComplexityMetrics}
+            />
 
             {/* 4. WARNINGS */}
-            <WarningsPanel warnings={result.warnings} onNavigate={onNavigate} />
+            <WarningsPanel
+              warnings={result.warnings}
+              onNavigate={onNavigate}
+              showWarningDetails={showWarningDetails}
+            />
 
             {/* 5. SUGGESTIONS */}
-            <SuggestionsPanel suggestions={result.suggestions} onNavigate={onNavigate} />
+            {showSuggestions && (
+              <SuggestionsPanel suggestions={result.suggestions} onNavigate={onNavigate} />
+            )}
 
             {/* 6. TODO / FIXME */}
             <TodoFixmePanel

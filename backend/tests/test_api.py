@@ -86,3 +86,77 @@ def test_trailing_slashes_tolerance(client):
     assert res_analyze.status_code == 200
     assert res_analyze.get_json()["status"] == "success"
 
+def test_analyze_with_valid_py_filename(client):
+    payload = {
+        "code": "def calculate(a, b):\n    return a + b\n",
+        "filename": "my_calculator.py"
+    }
+    res = client.post("/api/analyze", json=payload)
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["status"] == "success"
+
+def test_analyze_reject_non_py_filename(client):
+    payload = {
+        "code": "def run():\n    pass\n",
+        "filename": "malicious_script.sh"
+    }
+    res = client.post("/api/analyze", json=payload)
+    assert res.status_code == 400
+    data = res.get_json()
+    assert data["status"] == "error"
+    assert "Only Python files with a .py extension" in data["error"]
+
+def test_wsgi_entrypoints():
+    """Verify that WSGI entrypoints expose valid Flask application instances."""
+    import wsgi
+    import backend.wsgi
+
+    assert wsgi.app is not None
+    assert hasattr(wsgi.app, "wsgi_app")
+    assert backend.wsgi.app is not None
+    assert hasattr(backend.wsgi.app, "wsgi_app")
+
+def test_production_secret_key_enforcement(monkeypatch):
+    """Ensure insecure secret keys are strictly rejected in production mode."""
+    from backend.config import Config
+
+    # In production with default secret -> raises ValueError
+    monkeypatch.setenv("FLASK_ENV", "production")
+    monkeypatch.setattr(Config, "DEBUG", False)
+    monkeypatch.setattr(Config, "SECRET_KEY", "dev-secret-key-python-analyzer-change-in-production")
+    with pytest.raises(ValueError, match="Production Security Error"):
+        Config.validate_production_security()
+
+    # In production with short secret -> raises ValueError
+    monkeypatch.setattr(Config, "SECRET_KEY", "short123")
+    with pytest.raises(ValueError, match="Production Security Error"):
+        Config.validate_production_security()
+
+    # In production with strong secret (>= 16 chars) -> succeeds
+    monkeypatch.setattr(Config, "SECRET_KEY", "a_very_strong_production_secret_key_12345!")
+    Config.validate_production_security()
+
+def test_csrf_origin_check(client):
+    """Ensure state-changing requests verify Origin header to prevent cross-site forgery."""
+    payload = {"code": "x = 42\n"}
+
+    # Allowed local origin succeeds
+    res_valid = client.post(
+        "/api/analyze",
+        json=payload,
+        headers={"Origin": "http://localhost:5173"}
+    )
+    assert res_valid.status_code == 200
+
+    # Malicious untrusted origin is rejected with 403
+    res_blocked = client.post(
+        "/api/analyze",
+        json=payload,
+        headers={"Origin": "https://malicious-tracker.com"}
+    )
+    assert res_blocked.status_code == 403
+    assert "Cross-origin request blocked" in res_blocked.get_json()["error"]
+
+
+

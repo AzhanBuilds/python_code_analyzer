@@ -23,6 +23,21 @@ class User(db.Model):
         onupdate=lambda: datetime.now(timezone.utc)
     )
 
+    analysis_history = db.relationship(
+        "AnalysisHistory",
+        backref="user",
+        lazy="dynamic",
+        cascade="all, delete-orphan",
+        order_by="desc(AnalysisHistory.created_at)"
+    )
+
+    preference = db.relationship(
+        "UserPreference",
+        backref="user",
+        uselist=False,
+        cascade="all, delete-orphan"
+    )
+
     EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 
     @classmethod

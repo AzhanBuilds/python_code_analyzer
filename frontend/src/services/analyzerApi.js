@@ -14,6 +14,7 @@ export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
   },
   withCredentials: true,
   timeout: 10000,
@@ -21,7 +22,7 @@ export const apiClient = axios.create({
 
 let currentAbortController = null;
 
-export const analyzeCode = async (code) => {
+export const analyzeCode = async (code, filename = 'main.py') => {
   // Cancel previous pending analysis request to prevent stale overwrite
   if (currentAbortController) {
     currentAbortController.abort();
@@ -30,7 +31,10 @@ export const analyzeCode = async (code) => {
   currentAbortController = new AbortController();
 
   try {
-    const response = await apiClient.post('/analyze', { code }, {
+    const payload = typeof code === 'object' && code !== null
+      ? code
+      : { code, filename: filename || 'main.py' };
+    const response = await apiClient.post('/analyze', payload, {
       signal: currentAbortController.signal,
     });
     return response.data;

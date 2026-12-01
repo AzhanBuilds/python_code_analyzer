@@ -35,3 +35,518 @@
   height: 100%;
   width: 100%;
 }
+
+/* Dark theme autofill styles: prevent browser from forcing white/light-blue background */
+input:-webkit-autofill,
+input:-webkit-autofill:hover, 
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0f171f inset !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Firefox autofill */
+input:autofill {
+  background-color: #0f171f !important;
+  color: #f1f5f9 !important;
+}
+
+/* High-contrast text selection for dark theme (default) */
+::selection {
+  background-color: #059669;
+  color: #ffffff;
+}
+
+::-moz-selection {
+  background-color: #059669;
+  color: #ffffff;
+}
+
+input::selection,
+textarea::selection {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+input::-moz-selection,
+textarea::-moz-selection {
+  background-color: #059669 !important;
+  color: #ffffff !important;
+}
+
+/* Monaco Jump-to-Line Highlight - Emerald accent with fade-out animation */
+@keyframes monacoLineHighlightFade {
+  0% {
+    background-color: rgba(16, 185, 129, 0.22);
+    border-left-color: #10b981;
+    box-shadow: inset 0 1px 0 rgba(16, 185, 129, 0.4), inset 0 -1px 0 rgba(16, 185, 129, 0.4);
+  }
+  70% {
+    background-color: rgba(16, 185, 129, 0.14);
+    border-left-color: #10b981;
+    box-shadow: inset 0 1px 0 rgba(16, 185, 129, 0.25), inset 0 -1px 0 rgba(16, 185, 129, 0.25);
+  }
+  100% {
+    background-color: transparent;
+    border-left-color: transparent;
+    box-shadow: none;
+  }
+}
+
+.monaco-line-highlight {
+  background-color: rgba(16, 185, 129, 0.22) !important;
+  border-left: 4px solid #10b981 !important;
+  box-shadow: inset 0 1px 0 rgba(16, 185, 129, 0.4), inset 0 -1px 0 rgba(16, 185, 129, 0.4) !important;
+  animation: monacoLineHighlightFade 2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* ==============================================================================
+   GRAPHITE MIST + TEAL LIGHT THEME
+   Palette:
+   - Main background: #E5EAEF
+   - Navbar background: #EDF1F5
+   - Primary cards/panels: #F5F7F9
+   - Secondary surfaces: #DCE4EB
+   - Sidebar background: #E8EDF2
+   - Primary text: #172B3A
+   - Secondary text: #526579
+   - Muted text: #64748B
+   - Borders: #C5D0DB
+   - Primary teal: #0F766E
+   - Teal hover: #115E59
+   - Teal soft background: #CCFBF1
+   - Teal soft border: #5EEAD4
+   - Code preview background: #202832
+   ============================================================================== */
+
+html.light,
+html:not(.dark) {
+  color-scheme: light;
+}
+
+html.light body,
+html:not(.dark) body {
+  background-color: #E5EAEF !important;
+  color: #172B3A !important;
+}
+
+/* 1. Page Backgrounds */
+html.light .bg-dark-950,
+html.light [class*="bg-dark-950"]:not([data-theme-preview="dark"]),
+html:not(.dark) .bg-dark-950,
+html:not(.dark) [class*="bg-dark-950"]:not([data-theme-preview="dark"]) {
+  background-color: #E5EAEF !important;
+}
+
+/* 2. Primary Cards and Panels */
+html.light .bg-dark-900,
+html.light [class*="bg-dark-900"]:not([data-theme-preview="dark"]),
+html:not(.dark) .bg-dark-900,
+html:not(.dark) [class*="bg-dark-900"]:not([data-theme-preview="dark"]) {
+  background-color: #F5F7F9 !important;
+}
+
+/* Secondary Surfaces */
+html.light .bg-dark-850,
+html.light [class*="bg-dark-850"]:not([data-theme-preview="dark"]),
+html:not(.dark) .bg-dark-850,
+html:not(.dark) [class*="bg-dark-850"]:not([data-theme-preview="dark"]) {
+  background-color: #DCE4EB !important;
+}
+
+html.light .bg-dark-800,
+html.light [class*="bg-dark-800"]:not([data-theme-preview="dark"]),
+html:not(.dark) .bg-dark-800,
+html:not(.dark) [class*="bg-dark-800"]:not([data-theme-preview="dark"]) {
+  background-color: #DCE4EB !important;
+}
+
+html.light .bg-dark-750,
+html.light [class*="bg-dark-750"]:not([data-theme-preview="dark"]),
+html:not(.dark) .bg-dark-750,
+html:not(.dark) [class*="bg-dark-750"]:not([data-theme-preview="dark"]) {
+  background-color: #C5D0DB !important;
+}
+
+/* Hover States */
+html.light .hover\:bg-dark-800:hover,
+html.light .hover\:bg-dark-750:hover,
+html.light .hover\:bg-dark-700:hover,
+html:not(.dark) .hover\:bg-dark-800:hover,
+html:not(.dark) .hover\:bg-dark-750:hover,
+html:not(.dark) .hover\:bg-dark-700:hover {
+  background-color: #D2DCE5 !important;
+}
+
+/* 3. Borders & Dividers */
+html.light [class*="border-dark-"]:not([data-theme-preview="dark"]):not([data-theme-preview="light"]):not(.code-preview-window),
+html:not(.dark) [class*="border-dark-"]:not([data-theme-preview="dark"]):not([data-theme-preview="light"]):not(.code-preview-window),
+html.light [class*="divide-dark-"],
+html:not(.dark) [class*="divide-dark-"],
+html.light hr,
+html:not(.dark) hr {
+  border-color: #C5D0DB !important;
+}
+
+/* 4. Text Colors */
+html.light .text-white:not(.preserve-white):not([data-theme-preview="dark"] *):not(.code-preview-window *),
+html.light .text-slate-100:not([data-theme-preview="dark"] *):not(.code-preview-window *),
+html.light .text-slate-200:not([data-theme-preview="dark"] *):not(.code-preview-window *),
+html.light .text-slate-300:not([data-theme-preview="dark"] *):not(.code-preview-window *),
+html:not(.dark) .text-white:not(.preserve-white):not([data-theme-preview="dark"] *):not(.code-preview-window *),
+html:not(.dark) .text-slate-100:not([data-theme-preview="dark"] *):not(.code-preview-window *),
+html:not(.dark) .text-slate-200:not([data-theme-preview="dark"] *):not(.code-preview-window *),
+html:not(.dark) .text-slate-300:not([data-theme-preview="dark"] *):not(.code-preview-window *) {
+  color: #172B3A !important;
+}
+
+html.light .text-slate-400:not(.code-preview-window *),
+html.light .text-slate-500:not(.code-preview-window *),
+html:not(.dark) .text-slate-400:not(.code-preview-window *),
+html:not(.dark) .text-slate-500:not(.code-preview-window *) {
+  color: #526579 !important;
+}
+
+html.light .text-slate-600:not(.code-preview-window *),
+html:not(.dark) .text-slate-600:not(.code-preview-window *) {
+  color: #64748B !important;
+}
+
+/* 5. Primary Teal Actions & Accents */
+html.light .text-emerald-400:not(.code-preview-window *),
+html.light .text-emerald-300:not(.code-preview-window *),
+html.light .text-emerald-500:not(.code-preview-window *),
+html:not(.dark) .text-emerald-400:not(.code-preview-window *),
+html:not(.dark) .text-emerald-300:not(.code-preview-window *),
+html:not(.dark) .text-emerald-500:not(.code-preview-window *) {
+  color: #0F766E !important;
+}
+
+html.light .hover\:text-emerald-400:hover,
+html.light .hover\:text-emerald-300:hover,
+html.light .hover\:text-emerald-500:hover,
+html:not(.dark) .hover\:text-emerald-400:hover,
+html:not(.dark) .hover\:text-emerald-300:hover,
+html:not(.dark) .hover\:text-emerald-500:hover {
+  color: #115E59 !important;
+}
+
+/* Primary Teal Buttons */
+html.light .bg-emerald-600,
+html:not(.dark) .bg-emerald-600 {
+  background-color: #0F766E !important;
+  color: #FFFFFF !important;
+}
+
+html.light .bg-emerald-600:hover,
+html.light .hover\:bg-emerald-500:hover,
+html:not(.dark) .bg-emerald-600:hover,
+html:not(.dark) .hover\:bg-emerald-500:hover {
+  background-color: #115E59 !important;
+}
+
+/* Preserve crisp white text on colored solid buttons & tags */
+html.light .bg-emerald-600,
+html.light .bg-emerald-600 *,
+html.light .bg-rose-600,
+html.light .bg-rose-600 *,
+html.light .bg-amber-600,
+html.light .bg-amber-600 *,
+html:not(.dark) .bg-emerald-600,
+html:not(.dark) .bg-emerald-600 *,
+html:not(.dark) .bg-rose-600,
+html:not(.dark) .bg-rose-600 *,
+html:not(.dark) .bg-amber-600,
+html:not(.dark) .bg-amber-600 * {
+  color: #FFFFFF !important;
+}
+
+/* Soft Teal Badges, Pills & Containers */
+html.light [class*="bg-emerald-500/10"],
+html.light [class*="bg-emerald-500/15"],
+html.light [class*="bg-emerald-950"],
+html:not(.dark) [class*="bg-emerald-500/10"],
+html:not(.dark) [class*="bg-emerald-500/15"],
+html:not(.dark) [class*="bg-emerald-950"] {
+  background-color: #CCFBF1 !important;
+  border-color: #5EEAD4 !important;
+  color: #0F766E !important;
+}
+
+/* 6. Form Inputs & Controls */
+html.light input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+html.light textarea,
+html.light select,
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+html:not(.dark) textarea,
+html:not(.dark) select {
+  background-color: #FFFFFF !important;
+  border-color: #C5D0DB !important;
+  color: #172B3A !important;
+}
+
+html.light input:focus,
+html.light textarea:focus,
+html.light select:focus,
+html:not(.dark) input:focus,
+html:not(.dark) textarea:focus,
+html:not(.dark) select:focus {
+  border-color: #0F766E !important;
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.25) !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder,
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: #64748B !important;
+}
+
+html.light input:-webkit-autofill,
+html.light input:-webkit-autofill:hover, 
+html.light input:-webkit-autofill:focus,
+html.light input:-webkit-autofill:active,
+html:not(.dark) input:-webkit-autofill,
+html:not(.dark) input:-webkit-autofill:hover, 
+html:not(.dark) input:-webkit-autofill:focus,
+html:not(.dark) input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #172B3A !important;
+  caret-color: #172B3A !important;
+}
+
+html.light input:autofill,
+html:not(.dark) input:autofill {
+  background-color: #FFFFFF !important;
+  color: #172B3A !important;
+}
+
+/* Range input accent in light mode */
+html.light input[type="range"],
+html:not(.dark) input[type="range"] {
+  accent-color: #0F766E !important;
+}
+
+/* 7. Header, Footer, and Navigation */
+html.light header,
+html:not(.dark) header {
+  background-color: #EDF1F5 !important;
+  border-color: #C5D0DB !important;
+  box-shadow: 0 1px 3px 0 rgba(23, 43, 58, 0.05) !important;
+}
+
+html.light footer,
+html:not(.dark) footer {
+  background-color: #EDF1F5 !important;
+  border-color: #C5D0DB !important;
+}
+
+/* Settings Sidebar */
+html.light aside,
+html:not(.dark) aside {
+  background-color: #E8EDF2 !important;
+  border-color: #C5D0DB !important;
+}
+
+html.light aside [aria-pressed="true"],
+html:not(.dark) aside [aria-pressed="true"] {
+  background-color: #CCFBF1 !important;
+  border-color: #5EEAD4 !important;
+}
+
+html.light aside [aria-pressed="true"] .text-xs,
+html:not(.dark) aside [aria-pressed="true"] .text-xs {
+  color: #172B3A !important;
+}
+
+html.light aside [aria-pressed="true"] .bg-emerald-500,
+html:not(.dark) aside [aria-pressed="true"] .bg-emerald-500 {
+  background-color: #0F766E !important;
+  color: #FFFFFF !important;
+}
+
+html.light aside [aria-pressed="false"],
+html:not(.dark) aside [aria-pressed="false"] {
+  color: #526579 !important;
+}
+
+html.light aside [aria-pressed="false"]:hover,
+html:not(.dark) aside [aria-pressed="false"]:hover {
+  background-color: #DCE4EB !important;
+  color: #172B3A !important;
+}
+
+/* 8. Modals, Drawers, Dropdowns & Tooltips */
+html.light [role="dialog"],
+html:not(.dark) [role="dialog"] {
+  color: #172B3A;
+}
+
+html.light [role="dialog"] .bg-dark-900,
+html.light [role="dialog"] [class*="bg-dark-900"],
+html:not(.dark) [role="dialog"] .bg-dark-900,
+html:not(.dark) [role="dialog"] [class*="bg-dark-900"] {
+  background-color: #F5F7F9 !important;
+  border-color: #C5D0DB !important;
+  box-shadow: 0 20px 25px -5px rgba(23, 43, 58, 0.1), 0 8px 10px -6px rgba(23, 43, 58, 0.04) !important;
+}
+
+html.light [role="tooltip"],
+html:not(.dark) [role="tooltip"] {
+  background-color: #F5F7F9 !important;
+  border-color: #C5D0DB !important;
+  color: #172B3A !important;
+  box-shadow: 0 10px 15px -3px rgba(23, 43, 58, 0.1), 0 4px 6px -4px rgba(23, 43, 58, 0.04) !important;
+}
+
+/* 9. Scrollbars in Light Mode */
+html.light ::-webkit-scrollbar-track,
+html:not(.dark) ::-webkit-scrollbar-track {
+  background: #EDF1F5;
+}
+
+html.light ::-webkit-scrollbar-thumb,
+html:not(.dark) ::-webkit-scrollbar-thumb {
+  background: #C5D0DB;
+  border-radius: 4px;
+}
+
+html.light ::-webkit-scrollbar-thumb:hover,
+html:not(.dark) ::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* 10. Status Badges in Light Mode */
+html.light [class*="bg-rose-950"],
+html:not(.dark) [class*="bg-rose-950"] {
+  background-color: #FFE4E6 !important;
+  border-color: #FECDD3 !important;
+  color: #BE123C !important;
+}
+
+html.light [class*="bg-amber-950"],
+html:not(.dark) [class*="bg-amber-950"] {
+  background-color: #FEF3C7 !important;
+  border-color: #FDE68A !important;
+  color: #B45309 !important;
+}
+
+html.light [class*="bg-sky-950"],
+html:not(.dark) [class*="bg-sky-950"] {
+  background-color: #E0F2FE !important;
+  border-color: #BAE6FD !important;
+  color: #0369A1 !important;
+}
+
+html.light [class*="bg-purple-950"],
+html:not(.dark) [class*="bg-purple-950"] {
+  background-color: #F3E8FF !important;
+  border-color: #E9D5FF !important;
+  color: #7E22CE !important;
+}
+
+/* 11. SVG Chart Elements in Light Mode */
+html.light svg line[stroke="#1e2c3a"],
+html:not(.dark) svg line[stroke="#1e2c3a"] {
+  stroke: #C5D0DB !important;
+}
+
+html.light svg circle[fill="#0b1116"],
+html:not(.dark) svg circle[fill="#0b1116"] {
+  fill: #F5F7F9 !important;
+}
+
+/* 12. Appearance Section Swatches Protection */
+[data-theme-preview="dark"] {
+  background-color: #070b0e !important;
+  border-color: #1e293b !important;
+  color: #f1f5f9 !important;
+}
+[data-theme-preview="dark"] .preview-editor-box {
+  background-color: #0f171f !important;
+}
+[data-theme-preview="light"] {
+  background-color: #E5EAEF !important;
+  border-color: #C5D0DB !important;
+  color: #172B3A !important;
+}
+[data-theme-preview="light"] .preview-editor-box {
+  background-color: #F5F7F9 !important;
+}
+
+/* 13. Text Selection in Light Mode (Graphite Mist + Teal)
+   Selection background: #0F766E, Selected text: #FFFFFF */
+html.light ::selection,
+html.light *::selection,
+html:not(.dark) ::selection,
+html:not(.dark) *::selection {
+  background-color: #0F766E !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+html.light ::-moz-selection,
+html.light *::-moz-selection,
+html:not(.dark) ::-moz-selection,
+html:not(.dark) *::-moz-selection {
+  background-color: #0F766E !important;
+  color: #FFFFFF !important;
+}
+
+html.light input::selection,
+html.light textarea::selection,
+html:not(.dark) input::selection,
+html:not(.dark) textarea::selection {
+  background-color: #0F766E !important;
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF !important;
+}
+
+html.light input::-moz-selection,
+html.light textarea::-moz-selection,
+html:not(.dark) input::-moz-selection,
+html:not(.dark) textarea::-moz-selection {
+  background-color: #0F766E !important;
+  color: #FFFFFF !important;
+}
+
+/* Preserve Monaco Editor's internal canvas/overlay code selection */
+.monaco-editor ::selection,
+.monaco-editor *::selection {
+  background-color: inherit;
+  color: inherit;
+  -webkit-text-fill-color: inherit;
+}
+.monaco-editor ::-moz-selection,
+.monaco-editor *::-moz-selection {
+  background-color: inherit;
+  color: inherit;
+}
+
+/* 14. Editor Preferences Code Preview (Preserve syntax highlight in both themes) */
+.code-preview-window {
+  background-color: #202832 !important;
+  border-color: #334155 !important;
+}
+.code-preview-window .code-default {
+  color: #D9E4EC !important;
+}
+.code-preview-window .code-comment {
+  color: #94A3B8 !important;
+}
+.code-preview-window .code-keyword {
+  color: #C4B5FD !important;
+}
+.code-preview-window .code-func {
+  color: #8DD9C8 !important;
+}
+.code-preview-window .code-string,
+.code-preview-window .code-number {
+  color: #F2C879 !important;
+}
+.code-preview-window .code-linenum {
+  color: #94A3B8 !important;
+}

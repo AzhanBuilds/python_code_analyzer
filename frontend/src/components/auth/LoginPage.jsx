@@ -6,7 +6,7 @@ import { Cpu, Lock, Mail, AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from '
 export const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, isAuthenticated, error: authError, clearError } = useAuth();
+  const { login, isAuthenticated, loading, error: authError, clearError } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,14 +15,14 @@ export const LoginPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState(null);
 
-  const redirectPath = location.state?.from?.pathname || '/';
+  const redirectPath = '/dashboard';
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (!loading && isAuthenticated) {
       navigate(redirectPath, { replace: true });
     }
     clearError();
-  }, [isAuthenticated, navigate, redirectPath]);
+  }, [isAuthenticated, loading, navigate, redirectPath]);
 
   const validateForm = () => {
     const errors = {};
@@ -64,7 +64,7 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-dark-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div className="min-h-screen bg-dark-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans dark:selection:bg-emerald-600 dark:selection:text-white selection:bg-teal-700 selection:text-white">
       {/* Background radial glow */}
       <div className="fixed inset-0 pointer-events-none opacity-20">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-emerald-500 rounded-full blur-[140px]" />
@@ -73,14 +73,18 @@ export const LoginPage = () => {
       <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 px-4">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center">
-          <div className="p-3 rounded-2xl bg-forest-900/70 border border-forest-500/30 shadow-xl shadow-forest-950/60 mb-4">
-            <Cpu className="w-8 h-8 text-emerald-400" />
+          <div className="mb-4 select-none" aria-hidden="true">
+            <img
+              src="/logo.png"
+              alt="Python Code Analyzer Logo"
+              className="w-16 h-16 object-contain drop-shadow-[0_4px_16px_rgba(16,185,129,0.3)] pointer-events-none"
+            />
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-white">
-            Sign in to Python Analyzer
+            Sign in to Python Code Analyzer
           </h2>
           <p className="mt-1.5 text-xs text-slate-400 font-mono">
-            Safe AST static code analysis and quality insights
+            Access your Python code analysis workspace and explore code quality insights.
           </p>
         </div>
 
@@ -114,7 +118,7 @@ export const LoginPage = () => {
                     if (formErrors.email) setFormErrors({ ...formErrors, email: null });
                   }}
                   placeholder="developer@example.com"
-                  className={`block w-full pl-9 pr-3 py-2.5 bg-dark-850/90 border rounded-lg text-sm text-slate-100 placeholder-slate-500 transition-all focus:outline-none focus:ring-1 ${
+                  className={`block w-full pl-9 pr-3 py-2.5 bg-dark-850/90 border rounded-lg text-sm text-slate-100 placeholder-slate-500 transition-all focus:outline-none focus:ring-1 dark:selection:bg-emerald-600 dark:selection:text-white selection:bg-teal-700 selection:text-white ${
                     formErrors.email
                       ? 'border-rose-500/80 focus:border-rose-500 focus:ring-rose-500'
                       : 'border-dark-700 focus:border-emerald-500 focus:ring-emerald-500'
@@ -136,6 +140,12 @@ export const LoginPage = () => {
                 <label className="block text-xs font-medium uppercase tracking-wider text-slate-300 font-mono">
                   Password
                 </label>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+                >
+                  Forgot Password?
+                </Link>
               </div>
               <div className="relative rounded-lg shadow-sm">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
@@ -149,7 +159,7 @@ export const LoginPage = () => {
                     if (formErrors.password) setFormErrors({ ...formErrors, password: null });
                   }}
                   placeholder="••••••••••••"
-                  className={`block w-full pl-9 pr-10 py-2.5 bg-dark-850/90 border rounded-lg text-sm text-slate-100 placeholder-slate-500 transition-all focus:outline-none focus:ring-1 ${
+                  className={`block w-full pl-9 pr-10 py-2.5 bg-dark-850/90 border rounded-lg text-sm text-slate-100 placeholder-slate-500 transition-all focus:outline-none focus:ring-1 dark:selection:bg-emerald-600 dark:selection:text-white selection:bg-teal-700 selection:text-white ${
                     formErrors.password
                       ? 'border-rose-500/80 focus:border-rose-500 focus:ring-rose-500'
                       : 'border-dark-700 focus:border-emerald-500 focus:ring-emerald-500'

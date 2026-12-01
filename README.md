@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/logo.png" alt="Python Code Analyzer Logo" width="128" height="128" />
+</p>
+
 # Python Code Analyzer
 
 A professional full-stack web application for static Python code analysis and code quality insights, built with React, Vite, Tailwind CSS, Monaco Editor, and a Python Flask backend.

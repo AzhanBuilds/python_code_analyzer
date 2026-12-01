@@ -1,3 +1,4 @@
+
 import { apiClient } from './analyzerApi';
 
 export const register = async ({ email, display_name, password }) => {
@@ -62,9 +63,45 @@ export const getCurrentUser = async () => {
   }
 };
 
+export const forgotPassword = async ({ email }) => {
+  try {
+    const response = await apiClient.post('/auth/forgot-password', { email });
+    return response.data;
+  } catch (error) {
+    if (error.response?.data?.error) {
+      throw new Error(error.response.data.error);
+    }
+    if (error.request) {
+      throw new Error('Unable to connect to server. Please ensure the backend is running.');
+    }
+    throw new Error(error.message || 'Failed to send password reset request.');
+  }
+};
+
+export const resetPassword = async ({ token, new_password, confirm_password }) => {
+  try {
+    const response = await apiClient.post('/auth/reset-password', {
+      token,
+      new_password,
+      confirm_password,
+    });
+    return response.data;
+  } catch (error) {
+    if (error.response?.data?.error) {
+      throw new Error(error.response.data.error);
+    }
+    if (error.request) {
+      throw new Error('Unable to connect to server. Please ensure the backend is running.');
+    }
+    throw new Error(error.message || 'Failed to reset password.');
+  }
+};
+
 export default {
   register,
   login,
   logout,
   getCurrentUser,
+  forgotPassword,
+  resetPassword,
 };

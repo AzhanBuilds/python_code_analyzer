@@ -9,9 +9,9 @@ export const LoadingState = () => {
         <Cpu className="w-6 h-6 text-emerald-400 absolute inset-0 m-auto animate-pulse" />
       </div>
       <div>
-        <h4 className="text-sm font-semibold text-white">Analyzing Python Source</h4>
+        <h4 className="text-sm font-semibold text-white">Analyzing Your Code</h4>
         <p className="text-xs text-slate-400 mt-1 max-w-xs font-mono">
-          Parsing AST, evaluating token streams, computing cyclomatic complexity and static rules...
+          Checking syntax, analyzing code structure, and evaluating code quality...
         </p>
       </div>
     </div>

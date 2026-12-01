@@ -56,16 +56,27 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      await authApi.logout();
-    } catch (err) {
-      console.warn('Logout API error:', err);
-    } finally {
+      const data = await authApi.logout();
       setUser(null);
       setError(null);
+      try {
+        sessionStorage.clear();
+      } catch (storageErr) {
+        console.warn('Storage clear error:', storageErr);
+      }
+      return data;
+    } catch (err) {
+      console.warn('Logout API error:', err);
+      setError(err.message || 'Logout failed.');
+      throw err;
     }
   };
 
   const clearError = () => setError(null);
+
+  const updateUser = (updatedFields) => {
+    setUser((prev) => (prev ? { ...prev, ...updatedFields } : prev));
+  };
 
   const value = {
     user,
@@ -77,6 +88,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     clearError,
     refreshUser: checkAuth,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

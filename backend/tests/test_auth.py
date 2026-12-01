@@ -212,3 +212,80 @@ def test_protected_endpoints_enforcement(client):
     auth_analyze = client.post("/api/analyze", json={"code": "x = 1\n"})
     assert auth_analyze.status_code == 200
     assert auth_analyze.get_json()["status"] == "success"
+
+def test_register_trims_whitespace(client):
+    """Verify that email and display name whitespace are properly trimmed and normalized."""
+    payload = {
+        "email": "   padded_user@example.com   ",
+        "display_name": "   Padded Name   ",
+        "password": "StrongPassword123!"
+    }
+    res = client.post("/api/auth/register", json=payload)
+    assert res.status_code == 201
+    user_data = res.get_json()["user"]
+    assert user_data["email"] == "padded_user@example.com"
+    assert user_data["display_name"] == "Padded Name"
+
+def test_register_empty_fields_rejected(client):
+    """Verify that empty strings or whitespace-only inputs are rejected with 400."""
+    res1 = client.post("/api/auth/register", json={
+        "email": "   ",
+        "display_name": "Valid Name",
+        "password": "StrongPassword123!"
+    })
+    assert res1.status_code == 400
+
+    res2 = client.post("/api/auth/register", json={
+        "email": "valid@example.com",
+        "display_name": "   ",
+        "password": "StrongPassword123!"
+    })
+    assert res2.status_code == 400
+
+    res3 = client.post("/api/auth/register", json={
+        "email": "valid@example.com",
+        "display_name": "Valid Name",
+        "password": "   "
+    })
+    assert res3.status_code == 400
+
+def test_session_cookie_security_attributes(client):
+    """Verify session cookie configuration (HttpOnly, SameSite, path)."""
+    res = client.post("/api/auth/register", json={
+        "email": "cookie_test@example.com",
+        "display_name": "Cookie Tester",
+        "password": "StrongPassword123!"
+    })
+    assert res.status_code == 201
+
+    # Inspect set-cookie headers
+    cookie_header = res.headers.get("Set-Cookie", "")
+    assert "py_analyzer_session=" in cookie_header
+    assert "HttpOnly" in cookie_header
+    assert "Path=/" in cookie_header
+
+def test_stale_session_invalidation(app, client):
+    """Verify that if a user is deleted from the DB, an active session is cleared and rejected."""
+    reg_res = client.post("/api/auth/register", json={
+        "email": "deleted_soon@example.com",
+        "display_name": "Ephemeral User",
+        "password": "StrongPassword123!"
+    })
+    assert reg_res.status_code == 201
+    user_id = reg_res.get_json()["user"]["id"]
+
+    # Delete the user directly from the database to simulate external deletion or account removal
+    with app.app_context():
+        u = db.session.get(User, user_id)
+        if u:
+            db.session.delete(u)
+            db.session.commit()
+
+    # Now make a request with the orphaned session cookie
+    me_res = client.get("/api/auth/me")
+    assert me_res.status_code == 401
+    assert "session invalid" in me_res.get_json()["error"].lower()
+
+    # Verify session was cleared
+    with client.session_transaction() as sess:
+        assert "user_id" not in sess

@@ -1,12 +1,37 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import WarningItem from './WarningItem';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Filter } from 'lucide-react';
 
-export const WarningsPanel = ({ warnings = [], onNavigate }) => {
+const SEVERITY_OPTIONS = ['All', 'Critical', 'High', 'Medium', 'Low', 'Info'];
+
+export const WarningsPanel = ({ warnings = [], onNavigate, showWarningDetails = true }) => {
+  const [filter, setFilter] = useState('All');
   const count = warnings.length;
+
+  const filtered = useMemo(() => {
+    if (filter === 'All') return warnings;
+    return warnings.filter(
+      (w) => (w.severity || '').toLowerCase() === filter.toLowerCase()
+    );
+  }, [warnings, filter]);
+
+  // Build severity count map for filter badges
+  const severityCounts = useMemo(() => {
+    const map = {};
+    for (const w of warnings) {
+      const s = (w.severity || 'info');
+      map[s] = (map[s] || 0) + 1;
+    }
+    return map;
+  }, [warnings]);
+
+  const activeSeverities = SEVERITY_OPTIONS.filter(
+    (s) => s === 'All' || severityCounts[s]
+  );
 
   return (
     <div className="space-y-2.5">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-amber-400" />
@@ -31,11 +56,48 @@ export const WarningsPanel = ({ warnings = [], onNavigate }) => {
           <span>No warnings found. Code conforms to current inspection rules.</span>
         </div>
       ) : (
-        <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
-          {warnings.map((w, index) => (
-            <WarningItem key={`${w.code}-${w.line}-${index}`} warning={w} onNavigate={onNavigate} />
-          ))}
-        </div>
+        <>
+          {/* Severity filter tabs — only show when there are multiple severities */}
+          {activeSeverities.length > 2 && (
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Filter className="w-3 h-3 text-slate-500 flex-shrink-0" />
+              {activeSeverities.map((sev) => (
+                <button
+                  key={sev}
+                  type="button"
+                  onClick={() => setFilter(sev)}
+                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-all cursor-pointer ${
+                    filter === sev
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                      : 'bg-dark-850 border-dark-700 text-slate-400 hover:text-slate-200 hover:border-dark-600'
+                  }`}
+                >
+                  {sev}
+                  {sev !== 'All' && severityCounts[sev] && (
+                    <span className="ml-1 opacity-70">{severityCounts[sev]}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+            {filtered.length === 0 ? (
+              <div className="text-[11px] text-slate-400 text-center py-4">
+                No {filter} warnings found.
+              </div>
+            ) : (
+              filtered.map((w, index) => (
+                <WarningItem
+                  key={`${w.code}-${w.line}-${index}`}
+                  warning={w}
+                  onNavigate={onNavigate}
+                  showDetails={showWarningDetails}
+                />
+              ))
+            )}
+          </div>
+        </>
       )}
     </div>
   );
