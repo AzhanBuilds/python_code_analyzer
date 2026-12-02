@@ -1,3 +1,4 @@
+
 # Virtual environments
 venv/
 .venv/
@@ -7,21 +8,55 @@ env/
 __pycache__/
 *.py[cod]
 *$py.class
-*.pytest_cache/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
 
 # Node dependencies & builds
 node_modules/
 frontend/node_modules/
 dist/
 frontend/dist/
+.vite/
 
 # Environment files with sensitive credentials
 .env
-backend/.env
-frontend/.env
-*.env.local
+.env.*
+*.env
+*.env.*
+!.env.example
+!**/.env.example
+
+# Local database files & backups
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.backup
+
+# Private keys & credentials
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# Test coverage
+.coverage
+htmlcov/
+coverage/
+test-results/
+
+# Logs & temporary files
+*.log
+logs/
+*.tmp
 
 # Editor folders
 .vscode/
 .idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+desktop.ini
