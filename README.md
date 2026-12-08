@@ -1,206 +1,208 @@
-<p align="center">
-  <img src="frontend/public/logo.png" alt="Python Code Analyzer Logo" width="128" height="128" />
-</p>
+<div align="center">
+
+<img src="frontend/public/logo.png" alt="Python Code Analyzer logo" width="100" />
 
 # Python Code Analyzer
 
-A professional full-stack web application for static Python code analysis and code quality insights, built with React, Vite, Tailwind CSS, Monaco Editor, and a Python Flask backend.
+**Analyze Python code, understand its quality, and track your progress — without running the code.**
 
----
+[**Live Demo**](https://python-code-analyzer.netlify.app/) · [**Source Code**](https://github.com/AzhanBuilds/python_code_analyzer) · [**Deployment Guide**](DEPLOYMENT.md)
+
+</div>
+
+![Python Code Analyzer social preview](frontend/public/og-preview.png)
+
+## About the Project
+
+Python Code Analyzer is a full-stack web application that helps developers find issues in Python code and improve code quality. Paste or upload Python code, click **Analyze Code**, and see a quality score, code metrics, warnings, and suggestions.
+
+It uses Python's `ast` and `tokenize` modules to inspect code. **Your Python code is not executed during analysis.**
+
+Users can create an account, save previous analyses, view dashboard statistics, and change application settings.
 
 ## Features
 
-- **Safe Static Analysis Sandbox:** Analyzes Python source code purely as data via Python's `ast` parser and `tokenize` engine. **Submitted code is never executed or evaluated.**
-- **Monaco Code Editor:** Syntax highlighting, line numbers, word wrap, code selection, and real-time line/character counts.
-- **Dynamic Quality Score:** Computes a deterministic quality score (0–100) based on detected findings and severity penalties.
-- **8 Comprehensive AST Metrics:**
-  - **Total Lines:** Physical source line count.
-  - **Functions:** Synchronous and asynchronous function definitions.
-  - **Classes:** Class definitions.
-  - **Imports:** Import statements.
-  - **Loops:** `for`, `async for`, and `while` loop constructs.
-  - **Conditions:** `if` statements and ternary expressions.
-  - **Comments:** Tokenized comments (distinguishing comments from `#` in strings).
-  - **Cyclomatic Complexity:** Module and function-level decision points.
-- **Modular Rule Engine:**
-  - `print-usage` (Low severity: recommends logger for application output)
-  - `line-too-long` (Configurable threshold, default 100 chars)
-  - `missing-function-docstring` and `missing-class-docstring`
-  - `function-too-long` (Configurable threshold, default 50 lines)
-  - `bare-except` (High severity: flags dangerous bare `except:` blocks)
-  - `unused-import` (Conservative check for unused imported symbols)
-  - `high-complexity` (Flags functions exceeding complexity thresholds)
-  - `todo-comment` and `fixme-comment`
-- **TODO / FIXME Scanner:** Case-insensitive detection of `# TODO` and `# FIXME` comments with line numbers.
-- **Interactive Finding Navigation:** Clicking any warning, suggestion, or comment jump-links and highlights the line in the Monaco editor.
-- **Responsive Developer UI:** Sleek dark-mode aesthetic with desktop 2-column layout and mobile-stacked view.
+- **Code editor:** Write, paste, or upload `.py` files using the Monaco Editor.
+- **Static analysis:** Check Python syntax and inspect code without executing it.
+- **Quality score:** Get a score from 0 to 100.
+- **Code metrics:** View total lines, imports, loops, conditions, comments, and cyclomatic complexity.
+- **Warnings and suggestions:** Find possible issues and ways to improve the code.
+- **TODO/FIXME:** Detect TODO and FIXME comments.
+- **Accounts:** Register, sign in, sign out, and reset a forgotten password.
+- **History:** Save, view, reload, and delete past analyses.
+- **Dashboard:** Track analysis totals, average quality, syntax health, and quality trends.
+- **Settings:** Manage your profile, security, appearance, editor, and analysis preferences.
+- **Responsive design:** Use the application on desktop and mobile screens.
 
----
+## Technology Stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 18, JavaScript, Vite, Tailwind CSS |
+| Editor and UI | Monaco Editor, Lucide React |
+| Navigation and API | React Router, Axios |
+| Backend | Python, Flask, Flask-CORS, Werkzeug |
+| Code analysis | Python `ast`, `tokenize`, custom rules engine |
+| Database | PostgreSQL, SQLAlchemy, Flask-SQLAlchemy, pg8000 |
+| Database migrations | Flask-Migrate, Alembic |
+| Testing | Pytest, Vitest, React Testing Library |
+| Production server | Gunicorn (Render) |
+| Hosting | Netlify (frontend), Render (backend), Neon (database) |
+| Email | Brevo API (production password resets) |
 
 ## Project Structure
 
 ```text
-d:/python analyzer/
+python-code-analyzer/
 ├── backend/
-│   ├── app.py                      # Flask application factory and entry point
-│   ├── config.py                   # Configuration and thresholds
-│   ├── requirements.txt            # Python dependencies (Flask, Flask-CORS, pytest)
-│   ├── analyzer/
-│   │   ├── __init__.py
-│   │   ├── analyzer_service.py     # Pipeline coordinator
-│   │   ├── syntax_analyzer.py      # ast.parse & syntax diagnostics
-│   │   ├── metrics_analyzer.py     # 8 AST metrics & complexity calculator
-│   │   ├── rules_engine.py         # Static analysis rules
-│   │   ├── todo_scanner.py         # Tokenize-based TODO/FIXME scanner
-│   │   └── quality_scorer.py       # Deterministic scoring & rating
-│   ├── routes/
-│   │   ├── __init__.py
-│   │   ├── analysis.py             # POST /api/analyze
-│   │   └── health.py               # GET /api/health
-│   └── tests/
-│       ├── test_api.py             # API route tests & validations
-│       ├── test_metrics.py         # Metrics calculations tests
-│       ├── test_rules.py           # Static rule engine tests
-│       ├── test_todo_scanner.py    # Comment scanner tests
-│       ├── test_quality_scorer.py  # Quality score tests
-│       └── test_security.py        # Mandatory security verification tests
+│   ├── analyzer/        # Python code analysis
+│   ├── migrations/      # Database changes
+│   ├── models/          # Database models
+│   ├── routes/          # API endpoints
+│   ├── services/        # Backend services
+│   ├── tests/           # Backend tests
+│   ├── app.py           # Flask application
+│   ├── config.py        # Backend configuration
+│   ├── database.py      # Database setup
+│   └── requirements.txt
 ├── frontend/
+│   ├── public/          # Logo, preview image, redirects
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── analysis/           # AnalysisResults, QualityScore, MetricsGrid, Panels
-│   │   │   ├── common/             # Loading, Error, Empty states
-│   │   │   ├── editor/             # CodeEditor (Monaco), EditorToolbar
-│   │   │   └── layout/             # AnalyzerLayout, AppHeader
-│   │   ├── hooks/                  # useAnalyzer.js
-│   │   ├── services/               # analyzerApi.js
-│   │   ├── styles/                 # Tailwind custom tokens & styles
-│   │   ├── utils/                  # formatAnalysis.js
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── index.css
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── services/
+│   │   ├── styles/
+│   │   └── utils/
 │   ├── index.html
-│   ├── package.json
-│   ├── tailwind.config.js
-│   ├── vite.config.js
-│   ├── postcss.config.js
-│   └── .env & .env.example
-├── prd.md                          # Full Product Requirements Document
-└── README.md
+│   └── package.json
+├── DEPLOYMENT.md
+├── README.md
+├── run_all.bat          # Optional Windows startup shortcut
+├── run_backend.bat      # Optional Windows backend shortcut
+├── run_frontend.bat     # Optional Windows frontend shortcut
+└── wsgi.py              # Production backend entry point
 ```
 
----
+Generated folders such as `venv/`, `node_modules/`, `dist/`, and `__pycache__/` are not shown.
 
-## Getting Started
+## Run Locally (Windows)
 
-### 1. Prerequisites
-- **Node.js**: v18+ (tested on Node v24)
-- **Python**: 3.10+ (tested on Python 3.14)
+### 1. Requirements
 
-### 2. Run the Backend (Flask)
+Install **Python**, **Node.js and npm**, **PostgreSQL**, and **Git**.
 
-In a terminal:
-```bash
+### 2. Download the Project
+
+```powershell
+git clone https://github.com/AzhanBuilds/python_code_analyzer.git
+cd python_code_analyzer
+```
+
+### 3. Set Up the Backend
+
+Create a Python virtual environment and install the required packages:
+
+```powershell
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+```
+
+Configure `backend/.env` using `backend/.env.example` as a guide. Set a local PostgreSQL database connection and a development `SECRET_KEY`. **Never upload your real `.env` file or passwords to GitHub.**
+
+Apply the database migrations:
+
+```powershell
 cd backend
-python -m pip install -r requirements.txt
-python -m backend.app
+..\venv\Scripts\python.exe -m flask --app "app:create_app()" db upgrade
+cd ..
 ```
-Or directly from the project root:
-```bash
-python -m backend.app
+
+### 4. Start the Backend
+
+Open a terminal and run the following commands from the project folder:
+
+```powershell
+cd backend
+python app.py
 ```
-The backend will start at: `http://127.0.0.1:5000`  
-Health check: `http://127.0.0.1:5000/api/health`
 
-### 3. Run the Frontend (Vite + React)
+This is the usual way to start the backend if your terminal already uses the project's virtual environment. If not, run `..\venv\Scripts\python.exe app.py` instead.
 
-In a second terminal:
-```bash
+Backend address: **http://127.0.0.1:5000**
+
+### 5. Start the Frontend
+
+Open a **second terminal** in the project folder:
+
+```powershell
 cd frontend
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
-Open `http://localhost:5173` in your browser.
+
+Frontend address: **http://localhost:5173**
+
+Keep both terminals running while using the application locally. The Vite development server forwards API requests to the local Flask backend.
+
+> **Windows tip:** `run_backend.bat`, `run_frontend.bat`, and `run_all.bat` are optional shortcuts. You can run the commands manually as shown above.
+
+## Run Tests
+
+**Backend tests** (from the project root):
+
+```powershell
+.\venv\Scripts\python.exe -m pytest backend/tests -v
+```
+
+**Frontend tests** (from `frontend/`):
+
+```powershell
+npm.cmd run test
+```
+
+**Frontend production build** (from `frontend/`):
+
+```powershell
+npm.cmd run build
+```
+
+### Latest Reported Test Results
+
+| Test suite | Result |
+| --- | --- |
+| Backend (Pytest) | 124 passed |
+| Frontend (Vitest) | 118 passed |
+| **Total** | **242 passed** |
+| Frontend production build | Passed |
+
+These results come from the project's reported verification run; run the tests again after making changes.
+
+## Live Deployment
+
+The application is deployed using these services:
+
+- **Netlify:** Hosts the React frontend and forwards `/api/*` requests to Render.
+- **Render:** Runs the Flask API using Gunicorn.
+- **Neon:** Stores accounts, analysis history, and user preferences in PostgreSQL.
+- **Brevo:** Sends password-reset emails using its HTTPS API.
+
+Visit the app: **https://python-code-analyzer.netlify.app/**
+
+For setup and environment configuration, see [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+## Security
+
+- Analyzes Python source as data; it does **not** execute submitted code.
+- Uses password hashing and authenticated sessions.
+- Restricts users to their own saved history and settings.
+- Uses HTTPS and secure cookies in production.
+- Keeps database and email API credentials in server-side environment variables.
+
+## Author
+
+Developed by **[AzhanBuilds](https://github.com/AzhanBuilds)**.
 
 ---
 
-## Running Automated Tests
-
-Run the backend unit, integration, and security test suite using `pytest`:
-
-```bash
-python -m pytest backend/tests -v
-```
-
-All 28 tests cover:
-- Syntax analysis & edge cases
-- All 8 metrics (lines, functions, classes, imports, loops, conditions, comments, complexity)
-- Static analysis rules (`print-usage`, `bare-except`, `unused-import`, `line-too-long`, docstrings)
-- Deterministic quality score bounds and deductions
-- API payload validations, error codes (400, 413, 500)
-- **Mandatory Security Test:** Verifies that commands like `os.system(...)` and `subprocess.run(...)` are never executed.
-
----
-
-## API Contract
-
-### `GET /api/health`
-Response:
-```json
-{
-  "status": "ok",
-  "service": "python-code-analyzer"
-}
-```
-
-### `POST /api/analyze`
-Request:
-```json
-{
-  "code": "print('hello world')\n"
-}
-```
-
-Response:
-```json
-{
-  "status": "success",
-  "valid": true,
-  "quality_score": 98,
-  "quality_rating": "Excellent",
-  "metrics": {
-    "total_lines": 1,
-    "functions": 0,
-    "classes": 0,
-    "imports": 0,
-    "loops": 0,
-    "conditions": 0,
-    "comments": 0,
-    "cyclomatic_complexity": 1
-  },
-  "warnings": [
-    {
-      "code": "print-usage",
-      "line": 1,
-      "severity": "Low",
-      "message": "print() is used in the code.",
-      "suggestion": "Use a logger instead of print() for application output."
-    }
-  ],
-  "suggestions": [
-    {
-      "code": "print-usage",
-      "line": 1,
-      "message": "Use a logger instead of print() for application output."
-    }
-  ],
-  "todos": [],
-  "fixmes": [],
-  "summary": {
-    "warning_count": 1,
-    "suggestion_count": 1,
-    "todo_count": 0,
-    "fixme_count": 0,
-    "quality_rating": "Excellent"
-  }
-}
-```
+**Python Code Analyzer — Static Analysis • No Code Execution**

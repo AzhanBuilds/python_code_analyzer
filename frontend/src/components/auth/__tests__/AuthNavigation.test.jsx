@@ -290,7 +290,7 @@ describe('Auth Navigation & Route Guard Behavior', () => {
 
     renderWithRouter('/login');
 
-    expect(screen.getByText('Verifying session...')).toBeInTheDocument();
+    expect(screen.getByText('Connecting to the server.')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('developer@example.com')).not.toBeInTheDocument();
 
     resolveAuth({ user: { id: 1, email: 'dev@example.com', display_name: 'Dev User' } });

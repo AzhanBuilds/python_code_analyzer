@@ -24,7 +24,7 @@ export const ProtectedRoute = ({ children }) => {
       <div className="min-h-screen bg-dark-950 flex flex-col items-center justify-center text-slate-300">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
-          <p className="text-sm font-mono text-slate-400">Verifying session...</p>
+          <p className="text-sm font-mono text-slate-400">Connecting to the server.</p>
         </div>
       </div>
     );
